@@ -369,15 +369,77 @@ Antworte immer im JSON-Format ohne Markdown-Codeblocks:
     }
   }
 
-  // Voice Input for Speaking Chat
+  // Voice Input for Speaking Chat (manual start/stop — stays open across pauses)
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let gWantListening = false;
+  let gBaseText = "";
+  let gFinalText = "";
+
   function stopVoice() {
-    if (gRec && gListening) {
+    gWantListening = false;
+    gListening = false;
+    if (gRec) {
       try { gRec.stop(); } catch {}
     }
-    gListening = false;
     const btn = $("gChatMicBtn");
-    if (btn) btn.classList.remove("listening");
+    if (btn) {
+      btn.classList.remove("listening");
+      btn.title = "Konuşmayı başlat (basınca açılır, tekrar basınca kapanır)";
+    }
+  }
+
+  function startChatRecognition() {
+    if (!gWantListening || !SR) return;
+    gRec = new SR();
+    gRec.lang = (window.DeApp && window.DeApp.getVoiceLang()) || "de-DE";
+    gRec.continuous = true;
+    gRec.interimResults = true;
+    gRec.maxAlternatives = 1;
+
+    gRec.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const transcript = e.results[i][0].transcript;
+        if (e.results[i].isFinal) gFinalText += transcript + " ";
+        else interim += transcript;
+      }
+      const combined = [gBaseText, gFinalText.trim(), interim.trim()].filter(Boolean).join(" ");
+      $("gChatInput").value = combined;
+    };
+
+    gRec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        stopVoice();
+        toast("Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.");
+      } else if (e.error === "no-speech" && gWantListening) {
+        // Ignore silence timeout while user hasn't pressed stop
+      } else if (e.error === "aborted") {
+        // Manual stop
+      } else if (!gWantListening) {
+        stopVoice();
+      }
+    };
+
+    gRec.onend = () => {
+      if (gWantListening) {
+        // Browser auto-stopped after a pause; keep listening seamlessly until user clicks stop
+        try {
+          startChatRecognition();
+        } catch {
+          stopVoice();
+        }
+      } else {
+        gListening = false;
+        const btn = $("gChatMicBtn");
+        if (btn) btn.classList.remove("listening");
+      }
+    };
+
+    try {
+      gRec.start();
+    } catch {
+      stopVoice();
+    }
   }
 
   function toggleVoice() {
@@ -385,26 +447,22 @@ Antworte immer im JSON-Format ohne Markdown-Codeblocks:
       toast("Bu tarayıcıda ses tanıma desteklenmiyor (Chrome/Edge önerilir).");
       return;
     }
-    if (gListening) { stopVoice(); return; }
+    if (gWantListening || gListening) {
+      stopVoice();
+      toast("Mikrofon kapatıldı.");
+      return;
+    }
     window.speechSynthesis && window.speechSynthesis.cancel();
-    gRec = new SR();
-    gRec.lang = (window.DeApp && window.DeApp.getVoiceLang()) || "de-DE";
-    gRec.interimResults = true;
-    gRec.maxAlternatives = 1;
+    gBaseText = $("gChatInput").value.trim();
+    gFinalText = "";
+    gWantListening = true;
     gListening = true;
-    $("gChatMicBtn").classList.add("listening");
-    let finalT = "";
-    gRec.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) finalT += e.results[i][0].transcript + " ";
-        else interim += e.results[i][0].transcript;
-      }
-      $("gChatInput").value = (finalT + interim).trim();
-    };
-    gRec.onerror = () => { stopVoice(); toast("Ses algılanamadı, tekrar deneyebilirsin."); };
-    gRec.onend = () => stopVoice();
-    try { gRec.start(); } catch { stopVoice(); }
+    const btn = $("gChatMicBtn");
+    if (btn) {
+      btn.classList.add("listening");
+      btn.title = "Dinleniyor — durdurmak için tekrar bas";
+    }
+    startChatRecognition();
   }
 
   // ---------- 2. SCHREIBEN ----------

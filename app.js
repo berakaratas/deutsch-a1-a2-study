@@ -847,43 +847,139 @@
     });
   });
 
-  // 3. SPEAKING (de-DE)
+  // 3. SPEAKING (de-DE — manual start/stop: stays open across pauses)
   const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let wantListening = false;
+  let pendingEval = false;
+  let speakFinalText = "";
+  let speakInterimText = "";
+  let speakLastAlts = [];
+  let speakActiveWord = null;
 
   function renderSpeak(w) {
-    stopListening();
+    stopListening(false);
     $("speakPos").textContent = w.pos;
     setLevelBadge($("speakLevel"), w.level);
     $("transcriptBox").classList.add("hidden");
     $("speakFeedback").classList.add("hidden");
     $("speechUnsupported").classList.toggle("hidden", !!SpeechRecognitionAPI);
-    $("micState").textContent = "Konuşmak için mikrofona bas";
+    $("micState").textContent = "Konuşmak için mikrofona bas (bitince tekrar bas)";
 
     if (speakType === "word") {
       $("speakTarget").innerHTML = renderColoredWord(w.word);
       $("speakMeaning").textContent = w.tr;
-      $("speakInstruction").textContent = "Mikrofona bas ve kelimeyi Almanca olarak sesli söyle.";
+      $("speakInstruction").textContent = "Mikrofona bas ve kelimeyi Almanca olarak sesli söyle. Bitince tekrar bas.";
       $("speakRevealBtn").classList.add("hidden");
     } else if (speakType === "recall") {
       $("speakTarget").textContent = "???";
       $("speakMeaning").textContent = w.tr;
-      $("speakInstruction").textContent = "Bu anlama gelen Almanca kelimeyi hatırla ve mikrofona söyle.";
+      $("speakInstruction").textContent = "Bu anlama gelen Almanca kelimeyi hatırla, mikrofona basıp söyle. Bitince tekrar bas.";
       $("speakRevealBtn").classList.remove("hidden");
     } else {
       $("speakTarget").innerHTML = renderColoredWord(w.word);
       $("speakMeaning").textContent = w.tr;
-      $("speakInstruction").textContent = `"${parseGermanWord(w.word).stem}" kelimesini içeren Almanca cümleni sesli söyle.`;
+      $("speakInstruction").textContent = `"${parseGermanWord(w.word).stem}" kelimesini içeren Almanca cümleni söyle. Bitince mikrofona tekrar bas.`;
       $("speakRevealBtn").classList.add("hidden");
     }
     renderMiniStatusRow($("speakStatusRow"), w);
   }
 
-  function stopListening() {
-    if (recognition && isListening) {
-      try { recognition.stop(); } catch {}
+  function finalizeSpokenEvaluation() {
+    pendingEval = false;
+    if (!speakActiveWord) return;
+    const fullSpoken = `${speakFinalText} ${speakInterimText}`.trim();
+    if (fullSpoken) {
+      $("transcriptText").textContent = fullSpoken;
+      $("transcriptBox").classList.remove("hidden");
+      const candidates = speakLastAlts.length ? [fullSpoken, ...speakLastAlts] : [fullSpoken];
+      evaluateSpokenTexts(candidates, speakActiveWord);
+    } else {
+      $("micState").textContent = "Ses algılanamadı. Tekrar denemek için mikrofona bas.";
     }
+  }
+
+  function stopListening(shouldEvaluate = false) {
+    const wasListening = wantListening || isListening;
+    wantListening = false;
     isListening = false;
+    pendingEval = shouldEvaluate && wasListening;
     $("micBtn").classList.remove("listening");
+
+    if (recognition) {
+      try {
+        recognition.stop();
+        // Safety fallback in case browser doesn't fire onend promptly
+        if (pendingEval) {
+          setTimeout(() => { if (pendingEval) finalizeSpokenEvaluation(); }, 700);
+        }
+        return;
+      } catch {}
+    }
+    if (pendingEval) finalizeSpokenEvaluation();
+  }
+
+  function beginRecognitionSession() {
+    if (!wantListening || !SpeechRecognitionAPI) return;
+    recognition = new SpeechRecognitionAPI();
+    const chosenVoice = cachedVoices.find((v) => v.voiceURI === settings.voiceURI);
+    recognition.lang = chosenVoice ? chosenVoice.lang : "de-DE";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 3;
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        if (res.isFinal) {
+          speakFinalText += res[0].transcript + " ";
+          for (let j = 0; j < res.length; j++) {
+            const alt = res[j].transcript.trim();
+            if (alt && !speakLastAlts.includes(alt)) speakLastAlts.push(alt);
+          }
+        } else {
+          interim += res[0].transcript;
+        }
+      }
+      speakInterimText = interim;
+      const shown = `${speakFinalText} ${speakInterimText}`.trim();
+      if (shown) {
+        $("transcriptText").textContent = shown;
+        $("transcriptBox").classList.remove("hidden");
+      }
+    };
+
+    recognition.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        stopListening(false);
+        $("micState").textContent = "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.";
+      } else if (e.error === "no-speech" && wantListening) {
+        // Ignore silence timeout while user hasn't pressed stop
+      } else if (e.error === "aborted") {
+        // Manual stop
+      }
+    };
+
+    recognition.onend = () => {
+      if (wantListening) {
+        // Browser auto-stopped after a pause; keep listening until user clicks mic again
+        try {
+          beginRecognitionSession();
+        } catch {
+          stopListening(false);
+        }
+      } else {
+        isListening = false;
+        $("micBtn").classList.remove("listening");
+        if (pendingEval) finalizeSpokenEvaluation();
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      stopListening(false);
+    }
   }
 
   function startListening() {
@@ -894,59 +990,26 @@
       showToast("Bu tarayıcıda mikrofon tanıma desteklenmiyor.");
       return;
     }
-    if (isListening) {
-      stopListening();
-      $("micState").textContent = "Dinleme durduruldu";
+    if (wantListening || isListening) {
+      stopListening(true);
       return;
     }
     window.speechSynthesis && window.speechSynthesis.cancel();
-    recognition = new SpeechRecognitionAPI();
-    const chosenVoice = cachedVoices.find((v) => v.voiceURI === settings.voiceURI);
-    recognition.lang = chosenVoice ? chosenVoice.lang : "de-DE";
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 3;
-
+    speakFinalText = "";
+    speakInterimText = "";
+    speakLastAlts = [];
+    speakActiveWord = w;
+    wantListening = true;
     isListening = true;
     $("micBtn").classList.add("listening");
-    $("micState").textContent = "Dinliyorum... Şimdi Almanca konuş";
+    $("micState").textContent = "Dinliyorum... Bitince mikrofona tekrar bas";
     $("transcriptBox").classList.add("hidden");
     $("speakFeedback").classList.add("hidden");
-
-    let finalText = "";
-    recognition.onresult = (event) => {
-      let interim = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const res = event.results[i];
-        if (res.isFinal) finalText += res[0].transcript + " ";
-        else interim += res[0].transcript;
-      }
-      const shown = (finalText + interim).trim();
-      if (shown) {
-        $("transcriptText").textContent = shown;
-        $("transcriptBox").classList.remove("hidden");
-      }
-      if (event.results[event.results.length - 1].isFinal) {
-        evaluateSpeech(event.results[event.results.length - 1], w);
-      }
-    };
-    recognition.onerror = (e) => {
-      stopListening();
-      if (e.error === "not-allowed") $("micState").textContent = "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.";
-      else if (e.error === "no-speech") $("micState").textContent = "Ses algılanamadı, tekrar deneyebilirsin.";
-      else $("micState").textContent = "Tekrar denemek için mikrofona bas.";
-    };
-    recognition.onend = () => {
-      isListening = false;
-      $("micBtn").classList.remove("listening");
-      if ($("micState").textContent.startsWith("Dinliyorum")) $("micState").textContent = "Tekrar konuşmak için mikrofona bas";
-    };
-    try { recognition.start(); } catch { stopListening(); }
+    beginRecognitionSession();
   }
 
-  function evaluateSpeech(resultList, w) {
+  function evaluateSpokenTexts(alts, w) {
     const parsed = parseGermanWord(w.word);
-    const alts = [];
-    for (let i = 0; i < resultList.length; i++) alts.push(resultList[i].transcript);
     const spokenBest = alts[0] || "";
     const fb = $("speakFeedback");
 
