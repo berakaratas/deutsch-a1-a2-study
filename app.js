@@ -500,19 +500,24 @@
 
   function switchMode(newMode) {
     stopListening();
+    if (window.GoetheApp) window.GoetheApp.stopVoice();
     mode = newMode;
     document.querySelectorAll(".mode-tab").forEach((t) => t.classList.toggle("active", t.dataset.mode === newMode));
-    const isList = newMode === "list";
-    $("deckBar").classList.toggle("hidden", isList);
+    const hideDeckBar = newMode === "list" || newMode === "goethe";
+    $("deckBar").classList.toggle("hidden", hideDeckBar);
     $("viewFlashcard").classList.toggle("hidden", newMode !== "flashcard");
     $("viewFill").classList.toggle("hidden", newMode !== "fill");
     $("viewSpeak").classList.toggle("hidden", newMode !== "speak");
     $("viewSentence").classList.toggle("hidden", newMode !== "sentence");
     $("viewList").classList.toggle("hidden", newMode !== "list");
+    $("viewGoethe").classList.toggle("hidden", newMode !== "goethe");
 
-    if (isList) {
+    if (newMode === "list") {
       $("emptyState").classList.add("hidden");
       renderList();
+    } else if (newMode === "goethe") {
+      $("emptyState").classList.add("hidden");
+      if (window.GoetheApp) window.GoetheApp.open();
     } else {
       renderCurrent();
     }
@@ -521,6 +526,7 @@
   function renderCurrent() {
     updateStats();
     if (mode === "list") { renderList(); return; }
+    if (mode === "goethe") { if (window.GoetheApp) window.GoetheApp.open(); return; }
     const w = currentWord();
     const empty = !w;
     $("emptyState").classList.toggle("hidden", !empty);
@@ -1350,6 +1356,16 @@
     else if (e.key.toLowerCase() === "r") toggleReview(w, true);
     else if (e.key.toLowerCase() === "o") toggleLearned(w, true);
   });
+
+  // Expose helpers for Goethe module
+  window.DeApp = {
+    speakText,
+    showToast,
+    getVoiceLang: () => {
+      const chosen = cachedVoices.find((v) => v.voiceURI === settings.voiceURI);
+      return chosen ? chosen.lang : "de-DE";
+    }
+  };
 
   // Boot
   applyTheme();

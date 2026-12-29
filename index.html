@@ -97,7 +97,11 @@
       </button>
       <button class="mode-tab" data-mode="list">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-        <span>Kelime Listesi</span>
+        <span>Liste</span>
+      </button>
+      <button class="mode-tab" data-mode="goethe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        <span>Goethe A1/A2</span>
       </button>
     </nav>
 
@@ -511,6 +515,163 @@
           <button class="btn btn-secondary hidden" id="loadMoreBtn">Daha Fazla Göster</button>
         </div>
       </section>
+
+      <!-- 6. GOETHE A1/A2 EXAM PREP VIEW -->
+      <section class="mode-view hidden" id="viewGoethe">
+        <div class="goethe-header-card">
+          <div>
+            <h2>Goethe-Zertifikat A1 &amp; A2 Sınav Hazırlık</h2>
+            <p class="muted-small" style="font-size:13px;">Konuşma (karşılıklı diyalog), Yazma (örnekler + değerlendirme) ve Form doldurma alıştırmaları.</p>
+          </div>
+          <span class="goethe-ai-badge" id="gAiStatusBadge">🤖 Dahili Goethe Koçu</span>
+        </div>
+
+        <div class="goethe-toolbar">
+          <div class="segmented" role="tablist">
+            <button type="button" class="seg-btn goethe-subtab active" data-sub="sprechen">Konuşma (Sprechen)</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="schreiben">Yazma (Schreiben)</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="redemittel">Kalıplar &amp; Taktikler</button>
+          </div>
+          <div class="segmented" id="gLevelRow" role="tablist">
+            <button type="button" class="seg-btn g-lvl-btn active" data-glvl="all">A1 + A2</button>
+            <button type="button" class="seg-btn g-lvl-btn" data-glvl="A1">A1</button>
+            <button type="button" class="seg-btn g-lvl-btn" data-glvl="A2">A2</button>
+          </div>
+        </div>
+
+        <!-- SPRECHEN PANEL -->
+        <div id="gPanelSprechen" class="goethe-grid">
+          <aside class="g-topic-list" id="gScenarioList"></aside>
+          <div class="g-workspace">
+            <div class="g-ws-head">
+              <div>
+                <h3 id="gChatTitle">A1 Teil 1 • Kendini Tanıtma</h3>
+                <span class="g-ws-role" id="gChatRole">Prüfer/in</span>
+              </div>
+              <div class="g-ws-actions">
+                <span class="session-badge" id="gChatProgress">Soru 1 / 5</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="gChatRestartBtn">Yeniden Başla</button>
+              </div>
+            </div>
+            <div class="g-situation">
+              <div id="gChatSitDe"></div>
+              <div class="g-sit-tr" id="gChatSitTr"></div>
+            </div>
+
+            <div class="chat-messages" id="gChatMessages"></div>
+
+            <div class="g-hint-line" id="gChatHintText"></div>
+            <div class="rm-chips" id="gChatRedemittel"></div>
+
+            <div class="umlaut-bar" style="justify-content:flex-start; margin: 8px 0 6px;">
+              <span class="umlaut-label">Ekle:</span>
+              <button type="button" class="umlaut-btn g-chat-umlaut" data-char="ä">ä</button>
+              <button type="button" class="umlaut-btn g-chat-umlaut" data-char="ö">ö</button>
+              <button type="button" class="umlaut-btn g-chat-umlaut" data-char="ü">ü</button>
+              <button type="button" class="umlaut-btn g-chat-umlaut" data-char="ß">ß</button>
+              <button type="button" class="umlaut-btn g-chat-umlaut" data-char="Ä">Ä</button>
+              <button type="button" class="umlaut-btn g-chat-umlaut" data-char="Ö">Ö</button>
+              <button type="button" class="umlaut-btn g-chat-umlaut" data-char="Ü">Ü</button>
+              <button type="button" class="inline-listen-btn" id="gChatSpeakPromptBtn" style="margin-left:auto;">🔊 Soruyu Tekrar Dinle</button>
+            </div>
+
+            <div class="chat-composer">
+              <button type="button" class="chat-mic-btn" id="gChatMicBtn" title="Mikrofonla Almanca konuş">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
+              <input type="text" id="gChatInput" placeholder="Almanca cevabını yaz veya mikrofona bas..." autocomplete="off" />
+              <button type="button" class="btn btn-primary" id="gChatSendBtn">Gönder</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCHREIBEN PANEL -->
+        <div id="gPanelSchreiben" class="hidden">
+          <div class="segmented" style="margin-bottom: 14px;">
+            <button type="button" class="seg-btn active" data-wkind="email">E-Mail / SMS Yazma &amp; Değerlendirme</button>
+            <button type="button" class="seg-btn" data-wkind="form">A1 Teil 1: Form Doldurma</button>
+          </div>
+
+          <div id="gWriteEmailPanel" class="goethe-grid">
+            <aside class="g-topic-list" id="gWriteTopicList"></aside>
+            <div class="g-workspace">
+              <div class="g-ws-head">
+                <div>
+                  <h3 id="gWriteTitle">A1 Teil 2 • Geburtstagsparty</h3>
+                  <span class="g-ws-role" id="gWriteMeta">Samimi Dil (du)</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="gTogglePromptTrBtn">Türkçesi</button>
+              </div>
+              <div class="g-situation">
+                <div id="gWritePromptDe"></div>
+                <div class="g-sit-tr hidden" id="gWritePromptTr"></div>
+              </div>
+
+              <div class="rm-label">Hazır Kalıplar (tıklayıp metne ekle):</div>
+              <div class="rm-chips" id="gWriteRedemittel"></div>
+
+              <div class="umlaut-bar" style="justify-content:flex-start; margin: 10px 0 6px;">
+                <span class="umlaut-label">Ekle:</span>
+                <button type="button" class="umlaut-btn g-write-umlaut" data-char="ä">ä</button>
+                <button type="button" class="umlaut-btn g-write-umlaut" data-char="ö">ö</button>
+                <button type="button" class="umlaut-btn g-write-umlaut" data-char="ü">ü</button>
+                <button type="button" class="umlaut-btn g-write-umlaut" data-char="ß">ß</button>
+                <button type="button" class="umlaut-btn g-write-umlaut" data-char="Ä">Ä</button>
+                <button type="button" class="umlaut-btn g-write-umlaut" data-char="Ö">Ö</button>
+                <button type="button" class="umlaut-btn g-write-umlaut" data-char="Ü">Ü</button>
+                <span class="g-word-count" id="gWriteWordCount">0 kelime</span>
+              </div>
+
+              <textarea id="gWriteInput" class="sentence-textarea" rows="7" placeholder="Liebe/r ... veya Sehr geehrte Damen und Herren, ..."></textarea>
+
+              <div class="study-controls" style="justify-content:space-between; margin-top: 12px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="gToggleSampleBtn">Örnek Cevabı Göster</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="gListenDraftBtn">Yazdığımı Dinle</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="gClearDraftBtn">Temizle</button>
+                </div>
+                <button type="button" class="btn btn-primary" id="gEvalWriteBtn">Değerlendir ✓</button>
+              </div>
+
+              <div id="gWriteEvalBox" class="eval-box hidden"></div>
+
+              <div id="gWriteSampleBox" class="example-box hidden" style="margin-top: 14px;">
+                <div class="example-head">
+                  <span>Örnek Cevap (Musterlösung)</span>
+                  <button type="button" class="inline-listen-btn" id="gListenSampleBtn">🔊 Dinle</button>
+                </div>
+                <p class="example-text" id="gWriteSampleDe" style="margin-bottom:8px;"></p>
+                <p class="g-sit-tr" id="gWriteSampleTr" style="margin:0;"></p>
+              </div>
+            </div>
+          </div>
+
+          <div id="gWriteFormPanel" class="hidden goethe-grid">
+            <aside class="g-topic-list" id="gFormTopicList"></aside>
+            <div class="g-workspace">
+              <div class="g-ws-head">
+                <h3 id="gFormTitle">Otel Kayıt Formu</h3>
+              </div>
+              <div class="g-situation">
+                <div id="gFormScenarioDe"></div>
+                <div class="g-sit-tr" id="gFormScenarioTr"></div>
+              </div>
+              <div class="g-form-grid" id="gFormFields"></div>
+              <div class="feedback-banner hidden" id="gFormFeedback"></div>
+              <div class="study-controls">
+                <button type="button" class="btn btn-secondary" id="gFormSampleBtn">Doğru Cevapları Göster</button>
+                <button type="button" class="btn btn-primary" id="gFormCheckBtn">Formu Kontrol Et</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- REDEMITTEL PANEL -->
+        <div id="gPanelRedemittel" class="hidden">
+          <div class="g-info-grid" id="gExamInfoGrid"></div>
+          <div class="g-phrases-wrap" id="gPhrasesList"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -598,6 +759,16 @@
           <button type="button" class="btn btn-secondary btn-sm" id="testVoiceBtn">Sesi Test Et ("Guten Tag! Wie geht es dir?")</button>
         </div>
         <hr class="modal-divider" />
+        <label>
+          <span>İsteğe Bağlı: Canlı Gemini AI Anahtarı (Goethe Koçu için)</span>
+          <div style="display:flex; gap:8px;">
+            <input type="password" id="geminiKeyInput" placeholder="AIza..." style="flex:1;" autocomplete="off" />
+            <button type="button" class="btn btn-secondary btn-sm" id="saveGeminiKeyBtn">Kaydet</button>
+          </div>
+          <span class="muted-small" id="geminiKeyStatus">Anahtar girilmedi (dahili Goethe koçu kullanılır).</span>
+          <span class="muted-small">Anahtar yalnızca kendi tarayıcında saklanır. Ücretsiz anahtar almadan da Goethe bölümü tam çalışır.</span>
+        </label>
+        <hr class="modal-divider" />
         <div class="danger-row">
           <div>
             <strong>İlerlemeyi Sıfırla</strong>
@@ -618,6 +789,8 @@
   <script src="data/words-p3.js"></script>
   <script src="data/words-p4.js"></script>
   <script src="data/words-p5.js"></script>
+  <script src="data/goethe-data.js"></script>
   <script src="app.js"></script>
+  <script src="goethe.js"></script>
 </body>
 </html>
