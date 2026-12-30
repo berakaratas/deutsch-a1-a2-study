@@ -28,19 +28,21 @@
     drafts: {},       // writingId -> text
     scores: {},       // writingId -> { score, max }
     doneSpeak: {},    // scenarioId -> true
-    doneForms: {}     // formId -> true
+    doneForms: {},    // formId -> true
+    kalip: {}         // "A1|pattern" -> true (learned)
   });
   gProg.drafts = gProg.drafts || {};
   gProg.scores = gProg.scores || {};
   gProg.doneSpeak = gProg.doneSpeak || {};
   gProg.doneForms = gProg.doneForms || {};
+  gProg.kalip = gProg.kalip || {};
 
   const saveG = () => localStorage.setItem(G_KEY, JSON.stringify(gProg));
   const getApiKey = () => (localStorage.getItem(AI_KEY_STORAGE) || "").trim();
   const speak = (text, rate) => window.DeApp && window.DeApp.speakText(text, rate);
   const toast = (msg) => window.DeApp && window.DeApp.showToast(msg);
 
-  let activeSub = "sprechen"; // sprechen | schreiben | redemittel
+  let activeSub = "sprechen"; // sprechen | schreiben | kalip | redemittel
   let activeLevel = "all";    // all | A1 | A2
   let activeScenarioId = data.speaking[0].id;
   let chatHistory = [];       // { role: 'bot'|'user', text, tr?, feedback?, isAi? }
@@ -53,13 +55,16 @@
   let activeWriteId = data.writing[0].id;
   let activeFormId = data.forms[0].id;
 
+  let kHide = false;          // hide the German side for self-testing
+  let kTodoOnly = false;      // show only patterns not learned yet
   let formDrafts = {};        // formId -> { fieldId: value }
 
   // ---------- Resume where the user left off ----------
   function saveGSession() {
     const s = {
       activeSub, activeLevel, activeScenarioId, chatHistory, turnIndex, scenarioScore, scenarioDone, aiFreeMode,
-      writeKind, activeWriteId, activeFormId, formDrafts, chatDraft: $("gChatInput").value
+      writeKind, activeWriteId, activeFormId, formDrafts, chatDraft: $("gChatInput").value,
+      kHide, kTodoOnly, kSearch: $("kSearch").value
     };
     try { localStorage.setItem(G_SESSION_KEY, JSON.stringify(s)); } catch {}
   }
@@ -68,12 +73,15 @@
     const s = loadJson(G_SESSION_KEY, null);
     if (!s || typeof s !== "object") return;
     const has = (list, id) => list.some((x) => x.id === id);
-    if (["sprechen", "schreiben", "redemittel"].includes(s.activeSub)) activeSub = s.activeSub;
+    if (["sprechen", "schreiben", "kalip", "redemittel"].includes(s.activeSub)) activeSub = s.activeSub;
     if (["all", "A1", "A2"].includes(s.activeLevel)) activeLevel = s.activeLevel;
     if (["email", "form"].includes(s.writeKind)) writeKind = s.writeKind;
     if (has(data.writing, s.activeWriteId)) activeWriteId = s.activeWriteId;
     if (has(data.forms, s.activeFormId)) activeFormId = s.activeFormId;
     formDrafts = s.formDrafts || {};
+    kHide = !!s.kHide;
+    kTodoOnly = !!s.kTodoOnly;
+    $("kSearch").value = s.kSearch || "";
     $("gChatInput").value = s.chatDraft || "";
 
     const sc = data.speaking.find((x) => x.id === s.activeScenarioId);
@@ -167,6 +175,7 @@
     });
     $("gPanelSprechen").classList.toggle("hidden", activeSub !== "sprechen");
     $("gPanelSchreiben").classList.toggle("hidden", activeSub !== "schreiben");
+    $("gPanelKalip").classList.toggle("hidden", activeSub !== "kalip");
     $("gPanelRedemittel").classList.toggle("hidden", activeSub !== "redemittel");
     $("gLevelRow").classList.toggle("hidden", activeSub === "redemittel");
 
@@ -176,6 +185,8 @@
       else renderChat();
     } else if (activeSub === "schreiben") {
       renderWriteControls();
+    } else if (activeSub === "kalip") {
+      renderKalip();
     } else {
       renderRedemittel();
     }
@@ -831,6 +842,88 @@ Format (plain readable text):
       b.addEventListener("click", () => speak(b.dataset.psay));
     });
   }
+
+  // ---------- 4. 200 KALIP ----------
+  const kalipGroups = window.KALIP_DATA || [];
+  const kalipKey = (level, de) => `${level}|${de}`;
+
+  function renderKalip() {
+    const q = $("kSearch").value.trim().toLocaleLowerCase("tr");
+    const inLevel = kalipGroups.filter((g) => activeLevel === "all" || g.level === activeLevel);
+    const learnedIn = (g) => g.items.filter((it) => gProg.kalip[kalipKey(g.level, it[0])]).length;
+    const total = inLevel.reduce((n, g) => n + g.items.length, 0);
+    $("kProgress").textContent = `${inLevel.reduce((n, g) => n + learnedIn(g), 0)} / ${total} öğrenildi`;
+    [["kHideBtn", kHide], ["kTodoBtn", kTodoOnly]].forEach(([id, on]) => {
+      $(id).classList.toggle("active", on);
+      $(id).setAttribute("aria-pressed", String(on));
+    });
+
+    const html = inLevel.map((g) => {
+      const items = g.items.filter((it) =>
+        (!kTodoOnly || !gProg.kalip[kalipKey(g.level, it[0])]) &&
+        (!q || [g.cat, ...it].join(" ").toLocaleLowerCase("tr").includes(q)));
+      if (!items.length) return "";
+      return `
+        <div class="g-phrase-group">
+          <div class="k-group-head">
+            <span class="badge badge-level ${g.level === "A2" ? "level-a2" : ""}">${g.level}</span>
+            <h3>${esc(g.cat)}</h3>
+            <span class="muted-small">${learnedIn(g)} / ${g.items.length}</span>
+          </div>
+          <div class="g-phrase-items">
+            ${items.map(([de, tr, ex, exTr, note]) => {
+              const key = kalipKey(g.level, de);
+              const learned = !!gProg.kalip[key];
+              return `
+              <div class="g-phrase-row k-row ${kHide ? "is-hidden" : ""}" data-key="${esc(key)}">
+                <div class="k-text">
+                  <div class="g-phrase-de k-de" lang="de">${esc(de)}</div>
+                  <div class="g-phrase-tr">${esc(tr)}</div>
+                  <div class="k-ex">
+                    <div class="k-de" lang="de">${esc(ex)}</div>
+                    <div class="g-phrase-tr">${esc(exTr)}</div>
+                  </div>
+                  ${note ? `<div class="k-note">${esc(note)}</div>` : ""}
+                  <button type="button" class="k-reveal">Almancasını göster</button>
+                </div>
+                <div class="k-actions">
+                  <button type="button" class="row-icon-btn speak" data-kact="speak" data-ex="${esc(ex)}" title="Örnek cümleyi dinle" aria-label="Örnek cümleyi dinle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  </button>
+                  <button type="button" class="row-icon-btn learned ${learned ? "active" : ""}" data-kact="learned" title="Öğrenildi" aria-label="Öğrenildi" aria-pressed="${learned}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  </button>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }).join("");
+    $("kList").innerHTML = html || `<div class="g-phrase-group">${q ? "Bu aramaya uyan kalıp yok." : "Buradaki tüm kalıpları öğrendin! 🎉"}</div>`;
+  }
+
+  $("kList").addEventListener("click", (e) => {
+    const row = e.target.closest(".k-row");
+    if (!row) return;
+    const btn = e.target.closest("[data-kact]");
+    if (btn && btn.dataset.kact === "speak") {
+      speak(btn.dataset.ex);
+    } else if (btn) {
+      const key = row.dataset.key;
+      if (gProg.kalip[key]) delete gProg.kalip[key];
+      else gProg.kalip[key] = true;
+      saveG();
+      // Keep the rows already revealed open after re-rendering
+      const open = new Set([...$("kList").querySelectorAll(".k-row:not(.is-hidden)")].map((r) => r.dataset.key));
+      renderKalip();
+      $("kList").querySelectorAll(".k-row").forEach((r) => { if (open.has(r.dataset.key)) r.classList.remove("is-hidden"); });
+    } else {
+      row.classList.remove("is-hidden");
+    }
+  });
+  $("kSearch").addEventListener("input", renderKalip);
+  $("kHideBtn").addEventListener("click", () => { kHide = !kHide; renderKalip(); });
+  $("kTodoBtn").addEventListener("click", () => { kTodoOnly = !kTodoOnly; renderKalip(); });
 
   // Event Wiring
   document.querySelectorAll(".goethe-subtab").forEach((b) => {

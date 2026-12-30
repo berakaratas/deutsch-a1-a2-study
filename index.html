@@ -530,6 +530,7 @@
           <div class="segmented" role="tablist">
             <button type="button" class="seg-btn goethe-subtab active" data-sub="sprechen">Konuşma (Sprechen)</button>
             <button type="button" class="seg-btn goethe-subtab" data-sub="schreiben">Yazma (Schreiben)</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="kalip">200 Kalıp</button>
             <button type="button" class="seg-btn goethe-subtab" data-sub="redemittel">Kalıplar &amp; Taktikler</button>
           </div>
           <div class="segmented" id="gLevelRow" role="tablist">
@@ -666,6 +667,17 @@
           </div>
         </div>
 
+        <!-- 200 KALIP PANEL -->
+        <div id="gPanelKalip" class="hidden">
+          <div class="k-toolbar">
+            <input type="search" id="kSearch" placeholder="Kalıp ara (ör. Termin, davet)..." aria-label="Kalıp ara" />
+            <button type="button" class="list-pill" id="kHideBtn" aria-pressed="false">Almancayı gizle</button>
+            <button type="button" class="list-pill" id="kTodoBtn" aria-pressed="false">Öğrenmediklerim</button>
+            <span class="session-badge" id="kProgress">0 / 200 öğrenildi</span>
+          </div>
+          <div class="g-phrases-wrap" id="kList"></div>
+        </div>
+
         <!-- REDEMITTEL PANEL -->
         <div id="gPanelRedemittel" class="hidden">
           <div class="g-info-grid" id="gExamInfoGrid"></div>
@@ -790,6 +802,7 @@
   <script src="data/words-p4.js"></script>
   <script src="data/words-p5.js"></script>
   <script src="data/goethe-data.js"></script>
+  <script src="data/kalip-data.js"></script>
   <script src="app.js"></script>
   <script src="goethe.js"></script>
 </body>
