@@ -42,7 +42,10 @@
   const speak = (text, rate) => window.DeApp && window.DeApp.speakText(text, rate);
   const toast = (msg) => window.DeApp && window.DeApp.showToast(msg);
 
-  let activeSub = "sprechen"; // sprechen | schreiben | kalip | redemittel
+  const SUBS = ["plan", "hoeren", "lesen", "schreiben", "sprechen", "deneme", "kalip", "redemittel"];
+  const EXAM_SUBS = ["plan", "hoeren", "lesen", "deneme"]; // drawn by exam.js, always one level at a time
+  let activeSub = "plan";
+  let speakKind = "cards";    // cards | dialog
   let activeLevel = "all";    // all | A1 | A2
   let activeScenarioId = data.speaking[0].id;
   let chatHistory = [];       // { role: 'bot'|'user', text, tr?, feedback?, isAi? }
@@ -62,7 +65,7 @@
   // ---------- Resume where the user left off ----------
   function saveGSession() {
     const s = {
-      activeSub, activeLevel, activeScenarioId, chatHistory, turnIndex, scenarioScore, scenarioDone, aiFreeMode,
+      activeSub, speakKind, activeLevel, activeScenarioId, chatHistory, turnIndex, scenarioScore, scenarioDone, aiFreeMode,
       writeKind, activeWriteId, activeFormId, formDrafts, chatDraft: $("gChatInput").value,
       kHide, kTodoOnly, kSearch: $("kSearch").value
     };
@@ -73,7 +76,9 @@
     const s = loadJson(G_SESSION_KEY, null);
     if (!s || typeof s !== "object") return;
     const has = (list, id) => list.some((x) => x.id === id);
-    if (["sprechen", "schreiben", "kalip", "redemittel"].includes(s.activeSub)) activeSub = s.activeSub;
+    if (SUBS.includes(s.activeSub)) activeSub = s.activeSub;
+    // Sessions saved before the cards existed were always in the dialogue
+    speakKind = s.speakKind === "cards" ? "cards" : "dialog";
     if (["all", "A1", "A2"].includes(s.activeLevel)) activeLevel = s.activeLevel;
     if (["email", "form"].includes(s.writeKind)) writeKind = s.writeKind;
     if (has(data.writing, s.activeWriteId)) activeWriteId = s.activeWriteId;
@@ -116,7 +121,7 @@
     "kurs", "deutschkurs", "prüfung", "schule", "unterricht", "arbeit", "büro", "wohnung",
     "haus", "küche", "bad", "balkon", "bahnhof", "bus", "zug", "verspätung", "stau",
     "blumen", "post", "briefkasten", "schlüssel", "hilfe", "dank", "grüße", "abend",
-    "morgen", "nacht", "kaffee", "tee", "wasser", "kuchen", "salat", "musik", "getränke",
+    "nacht", "kaffee", "tee", "wasser", "kuchen", "salat", "musik", "getränke",
     "buch", "kuchen", "geschenk", "ausflug", "see", "berg", "park", "café", "restaurant",
     "familie", "mutter", "vater", "bruder", "schwester", "eltern", "kinder", "anzeige",
     "deutschland", "türkei", "istanbul", "ankara", "berlin", "münchen", "hamburg", "wien",
@@ -165,21 +170,35 @@
     }
   }
 
+  const examLevel = () => (activeLevel === "all" ? "A1" : activeLevel);
+
   function renderGoethe() {
     updateAiBadge();
     document.querySelectorAll(".goethe-subtab").forEach((b) => {
       b.classList.toggle("active", b.dataset.sub === activeSub);
     });
     document.querySelectorAll(".g-lvl-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.glvl === activeLevel);
+      const exam = EXAM_SUBS.includes(activeSub);
+      b.classList.toggle("active", b.dataset.glvl === (exam ? examLevel() : activeLevel));
+      b.classList.toggle("hidden", exam && b.dataset.glvl === "all");
     });
-    $("gPanelSprechen").classList.toggle("hidden", activeSub !== "sprechen");
+    document.querySelectorAll("[data-skind]").forEach((b) => b.classList.toggle("active", b.dataset.skind === speakKind));
+    $("gSpeakKind").classList.toggle("hidden", activeSub !== "sprechen");
+    $("gPanelSprechen").classList.toggle("hidden", activeSub !== "sprechen" || speakKind !== "dialog");
+    $("gPanelCards").classList.toggle("hidden", activeSub !== "sprechen" || speakKind !== "cards");
+    $("gPanelPlan").classList.toggle("hidden", activeSub !== "plan");
+    $("gPanelTest").classList.toggle("hidden", activeSub !== "hoeren" && activeSub !== "lesen");
+    $("gPanelMock").classList.toggle("hidden", activeSub !== "deneme");
     $("gPanelSchreiben").classList.toggle("hidden", activeSub !== "schreiben");
     $("gPanelKalip").classList.toggle("hidden", activeSub !== "kalip");
     $("gPanelRedemittel").classList.toggle("hidden", activeSub !== "redemittel");
     $("gLevelRow").classList.toggle("hidden", activeSub === "redemittel");
 
-    if (activeSub === "sprechen") {
+    if (EXAM_SUBS.includes(activeSub)) {
+      window.ExamApp.render(activeSub, examLevel());
+    } else if (activeSub === "sprechen" && speakKind === "cards") {
+      window.ExamApp.render("cards", activeLevel);
+    } else if (activeSub === "sprechen") {
       renderScenarioList();
       if (!chatHistory.length) startScenario(activeScenarioId, false);
       else renderChat();
@@ -433,6 +452,7 @@ Antworte immer im JSON-Format ohne Markdown-Codeblocks:
   let gFinalText = "";
 
   function stopVoice() {
+    if (window.ExamApp) window.ExamApp.stop();
     gWantListening = false;
     gListening = false;
     if (gRec) {
@@ -595,7 +615,24 @@ Antworte immer im JSON-Format ohne Markdown-Codeblocks:
     $("gWriteWordCount").textContent = `${count} kelime (hedef: ${task.targetWords})`;
   }
 
-  function evaluateWritingLocal(text, task) {
+  // Typical A1/A2 mistakes of Turkish speakers: [pattern, tip]
+  const MISTAKES = [
+    [/\bich habe (\d+|\p{L}+zig|\p{L}+zehn) jahre( alt)?\b/iu, "Yaş söylerken 'sein' kullan: 'Ich bin 25 Jahre alt.'"],
+    [/\b(habe|hast|hat|haben|habt)\b[^.!?]*\b(gegangen|gekommen|geflogen|gereist|geblieben|aufgestanden|umgezogen|angekommen)\b/i, "gehen, kommen, fliegen, bleiben gibi fiillerin Perfekt'i 'sein' ile kurulur: 'Ich bin gegangen.'"],
+    [/\b(in|nach|aus) türkei\b/i, "Türkei artikel ister: 'in die Türkei', 'in der Türkei', 'aus der Türkei'."],
+    [/\bam (\d{1,2}([:.]\d{2})?) uhr\b/i, "Saatten önce 'um' gelir: 'um 8 Uhr'."],
+    [/\b(um|in) (montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b/i, "Günlerden önce 'am' gelir: 'am Montag'."],
+    [/\bzu hause (gehen|fahren|kommen)\b|\b(gehe|fahre|komme) (ich )?zu hause\b/i, "Eve gitmek 'nach Hause', evde olmak 'zu Hause' ile söylenir."],
+    [/\b(deshalb|dann|danach|leider|heute|morgen) ich\b/i, "Cümle başka bir kelimeyle başlarsa fiil ikinci sıradadır: 'Deshalb kann ich …', 'Morgen komme ich …'."],
+    [/\bfreue mich (für|über) (dich|euch|sie) zu\b|\bich freue (auf|über)\b/i, "Fiil dönüşlüdür: 'Ich freue mich auf …'."],
+    [/\bich interessiere (für|an)\b/i, "Fiil dönüşlüdür: 'Ich interessiere mich für …'."],
+    [/\bviele dank\b/i, "Doğrusu 'Vielen Dank'."],
+    [/\b(weil|dass|wenn) (ich|er|sie|wir|es|du) (bin|habe|hat|ist|kann|muss|möchte|will|sind|haben|können|müssen) \p{L}+/iu, "weil, dass ve wenn cümlelerinde çekimli fiil en sona gider: '…, weil ich krank bin.'"],
+    [/\b(kann|muss|möchte|will|kannst|können|könnten|müssen)\b[^.!?,\n]*\bzu (kommen|gehen|machen|helfen|bringen|schicken|lernen)\b/i, "Modal fiillerden sonra 'zu' kullanılmaz: 'Ich kann kommen.'"]
+  ];
+
+  function evaluateWritingLocal(rawText, task) {
+    const text = rawText.replace(/\s+/g, " ").trim(); // content patterns may span line breaks
     const words = text.trim().split(/\s+/).filter(Boolean);
     const wc = words.length;
     const checks = [];
@@ -612,11 +649,11 @@ Antworte immer im JSON-Format ohne Markdown-Codeblocks:
     // 2. Greeting & closing (2 points)
     const isFormal = task.register === "formal";
     const hasGreeting = isFormal
-      ? /sehr geehrte|guten tag|hallo herr|hallo frau/i.test(text)
+      ? /sehr geehrte|guten tag|(hallo|liebe|lieber) (herr|frau)\b/i.test(text)
       : /liebe|lieber|hallo|hey|guten tag|hi\b/i.test(text);
     const hasClosing = isFormal
       ? /mit freundlichen grüßen|freundliche grüße|viele grüße|herzliche grüße/i.test(text)
-      : /viele grüße|liebe grüße|bis bald|bis gleich|bis samstag|dein|deine|lg\b/i.test(text);
+      : /(viele|liebe|herzliche|schöne) grüße|bis bald|bis gleich|bis samstag|dein|deine|lg\b/i.test(text);
 
     if (hasGreeting) { score += 1; checks.push({ ok: true, label: "✓ Uygun selamlama kullanılmış." }); }
     else checks.push({ ok: false, label: isFormal ? "✗ Resmi selamlama ekle (ör. 'Sehr geehrte Damen und Herren,')." : "✗ Samimi bir hitap ekle (ör. 'Liebe/Lieber ...,' veya 'Hallo ...,')." });
@@ -628,12 +665,13 @@ Antworte immer im JSON-Format ohne Markdown-Codeblocks:
     if (wc >= task.minWords) {
       score += 1;
       checks.push({ ok: true, label: `✓ Kelime sayısı yeterli (${wc} kelime).` });
-    } else {
+    } else if (wc > 0) {
       checks.push({ ok: false, label: `✗ Metin biraz kısa (${wc} kelime). En az ~${task.minWords} kelime hedefle.` });
     }
 
     // 4. Grammar & orthography heuristics (1 point)
-    const tips = [];
+    const tips = MISTAKES.filter(([re]) => re.test(text)).map(([, tip]) => tip);
+    if (task.maxWords && wc > task.maxWords + 10) tips.push(`Görev ${task.targetWords} istiyor, sen ${wc} yazdın. Uzun metin fazladan puan getirmez, hata riskini artırır.`);
     if (!/[.!?]/.test(text)) tips.push("Cümle sonlarına nokta, soru (?) veya ünlem (!) işareti koy.");
     const lowercaseNouns = new Set();
     words.forEach((rawTok) => {
@@ -663,7 +701,7 @@ Antworte immer im JSON-Format ohne Markdown-Codeblocks:
       score += 1;
       checks.push({ ok: true, label: "✓ Yazım ve noktalama düzenli görünüyor." });
     } else if (tips.length > 0) {
-      checks.push({ ok: false, label: `△ Dilbilgisi / Yazım İpuçları (${tips.length})` });
+      checks.push({ ok: false, label: `✗ Düzeltilecek dilbilgisi / yazım noktası: ${tips.length}` });
     }
 
     return { score, max: maxScore, checks, tips };
@@ -690,7 +728,7 @@ Antworte immer im JSON-Format ohne Markdown-Codeblocks:
     box.innerHTML = `
       <div class="eval-head ${tier}">
         <strong>Tahmini Puan: ${local.score} / ${local.max} (%${pct})</strong>
-        <span>${pct >= 80 ? "Sınavda çok iyi bir performans!" : pct >= 55 ? "İyi gidiyorsun, eksikleri tamamlayabilirsin." : "Kontrol listesine bakarak tekrar dene!"}</span>
+        <span>${pct >= 80 ? "Sınav için güçlü bir metin." : pct >= 55 ? "İyi gidiyorsun, eksikleri tamamlayabilirsin." : "Kontrol listesine bakarak tekrar dene!"}</span>
       </div>
       <ul class="eval-list">
         ${local.checks.map((c) => `<li class="${c.ok ? "ok" : "warn"}">${esc(c.label)}</li>`).join("")}
@@ -930,7 +968,11 @@ Format (plain readable text):
     b.addEventListener("click", () => { stopVoice(); activeSub = b.dataset.sub; renderGoethe(); });
   });
   document.querySelectorAll(".g-lvl-btn").forEach((b) => {
-    b.addEventListener("click", () => { activeLevel = b.dataset.glvl; chatHistory = []; renderGoethe(); });
+    b.addEventListener("click", () => { stopVoice(); activeLevel = b.dataset.glvl; chatHistory = []; renderGoethe(); });
+  });
+
+  document.querySelectorAll("[data-skind]").forEach((b) => {
+    b.addEventListener("click", () => { stopVoice(); speakKind = b.dataset.skind; renderGoethe(); });
   });
 
   $("gChatSendBtn").addEventListener("click", sendChatReply);
@@ -1020,7 +1062,18 @@ Format (plain readable text):
   // Expose entry hook for app.js
   window.GoetheApp = {
     open: () => renderGoethe(),
-    stopVoice
+    stopVoice,
+    getLevel: () => activeLevel,
+    getProgress: () => gProg,
+    evaluateWriting: evaluateWritingLocal,
+    go(sub, kind) {
+      stopVoice();
+      if (EXAM_SUBS.includes(activeSub)) activeLevel = examLevel();
+      activeSub = sub;
+      if (kind) speakKind = kind;
+      renderGoethe();
+      $("viewGoethe").scrollIntoView({ block: "start" });
+    }
   };
 
   // app.js restores its mode before this file loads, so open the exam view here if needed

@@ -1160,3 +1160,93 @@ kbd {
   .mode-nav { grid-template-columns: repeat(6, 1fr); }
   .mode-tab span { font-size: 9.5px; }
 }
+
+/* Goethe exam training (exam.js) */
+.x-p { font-size: 14px; line-height: 1.6; margin: 0 0 12px; max-width: 70ch; }
+.x-h { margin: 18px 0 8px; font-size: 15px; }
+.g-info-card > .x-h:first-child { margin-top: 0; }
+.x-lead { font-weight: 600; font-size: 14px; }
+.x-plan { display: grid; gap: 12px; }
+.x-plan-top { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+.x-next { background: var(--primary-soft); border-radius: 16px; padding: 18px; }
+.x-next h3 { margin: 4px 0; font-size: 20px; }
+.x-next p { margin: 0 0 14px; font-size: 14px; }
+.x-date { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.x-date input { width: auto; }
+.x-bars { display: grid; gap: 10px; margin: 12px 0; }
+.x-bar { display: grid; grid-template-columns: 160px 1fr 130px; align-items: center; gap: 12px; font-size: 13px; }
+.x-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.x-track { height: 8px; border-radius: 99px; background: var(--surface-soft); overflow: hidden; }
+.x-track i { display: block; height: 100%; border-radius: 99px; background: var(--primary); }
+.x-format { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 24px; }
+.x-format h4 { margin: 0 0 8px; font-size: 14px; }
+.x-format ol, .x-list { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.5; }
+.x-format li { margin-bottom: 6px; }
+.x-format li span { display: block; color: var(--text-muted); }
+.x-list { list-style: none; padding: 0; }
+.x-item { padding: 16px 0; border-top: 1px solid var(--border); }
+.x-q { margin: 0 0 10px; font-size: 15px; line-height: 1.45; }
+.x-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.x-audio .is-playing, .example-head .is-playing { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+.x-opts { display: grid; gap: 8px; }
+.x-opts.is-ads { grid-template-columns: 1fr 1fr; }
+.x-opts.is-chips { display: flex; flex-wrap: wrap; }
+.x-opt {
+  text-align: left; font: inherit; font-size: 14px; line-height: 1.45; padding: 10px 13px; min-height: 42px;
+  border: 1px solid var(--border-strong); border-radius: 11px; background: var(--surface); color: var(--text); cursor: pointer;
+}
+.x-opt b { color: var(--text-muted); margin-right: 4px; }
+.x-opt:hover:not(:disabled) { background: var(--surface-soft); }
+.x-opt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.x-opt[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+.x-opt:disabled { cursor: default; }
+.x-opt.is-right { border-color: var(--learned); background: var(--learned-soft); }
+.x-opt.is-wrong { border-color: var(--review); background: var(--review-soft); }
+.x-why { font-size: 13.5px; line-height: 1.5; margin: 10px 0 0; }
+.x-item.is-ok .x-why b { color: var(--learned); }
+.x-item.is-bad .x-why b { color: var(--review); }
+.x-script { font-size: 13.5px; margin-top: 8px; }
+.x-script summary, .x-review summary { cursor: pointer; font-weight: 600; color: var(--primary); }
+.x-script p, .x-model p { margin: 6px 0; line-height: 1.5; }
+.x-who { display: inline-block; min-width: 56px; font-weight: 700; color: var(--text-muted); }
+.x-text { border: 1px solid var(--border); border-radius: 13px; padding: 14px 16px; margin: 0 0 12px; }
+.x-text h4 { margin: 0 0 6px; font-size: 14.5px; }
+.x-text p { margin: 0; font-size: 14px; line-height: 1.65; max-width: 68ch; }
+.x-ads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.x-ads .x-text { margin: 0; }
+.x-sign { border: 2px solid var(--border-strong); border-radius: 11px; padding: 10px 14px; margin-bottom: 10px; }
+.x-sign span { font-size: 12.5px; color: var(--text-muted); }
+.x-sign p { margin: 4px 0 0; font-weight: 600; font-size: 14.5px; line-height: 1.5; }
+.x-empty { text-align: center; padding: 36px 16px; }
+.x-empty p { color: var(--text-muted); font-size: 14px; }
+.x-rows { display: grid; gap: 8px; }
+.x-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--border); border-radius: 13px; padding: 12px 14px; }
+.x-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 16px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+.x-steps li { flex: 1; padding-top: 7px; border-top: 4px solid var(--border); }
+.x-steps .is-done { border-color: var(--learned); }
+.x-steps .is-now { border-color: var(--primary); color: var(--text); }
+.x-timer { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; }
+.x-timer.is-low { color: var(--review); }
+.x-teile { margin-bottom: 14px; }
+.x-teile span { color: var(--text-muted); font-weight: 500; }
+.x-review { border-top: 1px solid var(--border); padding: 14px 0; }
+.x-mine { white-space: normal; font-size: 14px; line-height: 1.6; padding: 10px 14px; background: var(--surface-soft); border-radius: 11px; }
+.x-card { border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 12px; }
+.x-card-k { font-size: 22px; font-weight: 700; line-height: 1.35; margin-bottom: 8px; }
+.x-cues { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.x-cues span { border: 1px solid var(--border-strong); border-radius: 10px; padding: 6px 11px; font-size: 14px; font-weight: 600; }
+.x-cals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; font-size: 13.5px; }
+.x-cal { background: var(--surface-soft); border-radius: 12px; padding: 12px 14px; }
+.x-cal ul { list-style: none; padding: 0; margin: 6px 0 0; line-height: 1.75; }
+.x-cal .is-free { color: var(--learned); font-weight: 600; }
+.x-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.x-rec audio { height: 36px; max-width: 100%; }
+.x-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 13.5px; font-weight: 600; }
+
+@media (max-width: 780px) {
+  .x-plan-top, .x-format, .x-ads, .x-cals, .x-opts.is-ads { grid-template-columns: 1fr; }
+  .g-tabs { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+  .g-tabs .seg-btn { padding: 9px 2px; font-size: 11.5px; }
+  .x-bar { grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .x-bar .x-track { grid-row: 2; grid-column: 1 / -1; }
+}

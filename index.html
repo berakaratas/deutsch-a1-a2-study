@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261230" />
 </head>
 <body>
   <div class="app-shell">
@@ -521,17 +521,21 @@
         <div class="goethe-header-card">
           <div>
             <h2>Goethe-Zertifikat A1 &amp; A2 Sınav Hazırlık</h2>
-            <p class="muted-small" style="font-size:13px;">Konuşma (karşılıklı diyalog), Yazma (örnekler + değerlendirme) ve Form doldurma alıştırmaları.</p>
+            <p class="muted-small" style="font-size:13px;">Dinleme, okuma, yazma ve konuşma: gerçek sınavın bölümleri, süreleri ve deneme sınavlarıyla.</p>
           </div>
           <span class="goethe-ai-badge" id="gAiStatusBadge">🤖 Dahili Goethe Koçu</span>
         </div>
 
         <div class="goethe-toolbar">
-          <div class="segmented" role="tablist">
-            <button type="button" class="seg-btn goethe-subtab active" data-sub="sprechen">Konuşma (Sprechen)</button>
-            <button type="button" class="seg-btn goethe-subtab" data-sub="schreiben">Yazma (Schreiben)</button>
+          <div class="segmented g-tabs" role="tablist">
+            <button type="button" class="seg-btn goethe-subtab active" data-sub="plan">Sınav Planım</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="hoeren">Dinleme</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="lesen">Okuma</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="schreiben">Yazma</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="sprechen">Konuşma</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="deneme">Deneme Sınavı</button>
             <button type="button" class="seg-btn goethe-subtab" data-sub="kalip">200 Kalıp</button>
-            <button type="button" class="seg-btn goethe-subtab" data-sub="redemittel">Kalıplar &amp; Taktikler</button>
+            <button type="button" class="seg-btn goethe-subtab" data-sub="redemittel">Taktikler</button>
           </div>
           <div class="segmented" id="gLevelRow" role="tablist">
             <button type="button" class="seg-btn g-lvl-btn active" data-glvl="all">A1 + A2</button>
@@ -540,8 +544,18 @@
           </div>
         </div>
 
+        <!-- Drawn by exam.js -->
+        <div id="gPanelPlan" class="x-plan hidden"></div>
+        <div id="gPanelTest" class="goethe-grid hidden"></div>
+        <div id="gPanelMock" class="hidden"></div>
+
         <!-- SPRECHEN PANEL -->
-        <div id="gPanelSprechen" class="goethe-grid">
+        <div class="segmented hidden" id="gSpeakKind" style="margin-bottom: 14px;">
+          <button type="button" class="seg-btn active" data-skind="cards">Sınav Kartları</button>
+          <button type="button" class="seg-btn" data-skind="dialog">Karşılıklı Diyalog</button>
+        </div>
+        <div id="gPanelCards" class="goethe-grid hidden"></div>
+        <div id="gPanelSprechen" class="goethe-grid hidden">
           <aside class="g-topic-list" id="gScenarioList"></aside>
           <div class="g-workspace">
             <div class="g-ws-head">
@@ -795,15 +809,20 @@
   <!-- Toast -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- Raise ?v= in every script/css link on each release: it stops browsers mixing old and new files -->
   <!-- Word Data (A1-A2) -->
-  <script src="data/words-p1.js"></script>
-  <script src="data/words-p2.js"></script>
-  <script src="data/words-p3.js"></script>
-  <script src="data/words-p4.js"></script>
-  <script src="data/words-p5.js"></script>
-  <script src="data/goethe-data.js"></script>
-  <script src="data/kalip-data.js"></script>
-  <script src="app.js"></script>
-  <script src="goethe.js"></script>
+  <script src="data/words-p1.js?v=20261230"></script>
+  <script src="data/words-p2.js?v=20261230"></script>
+  <script src="data/words-p3.js?v=20261230"></script>
+  <script src="data/words-p4.js?v=20261230"></script>
+  <script src="data/words-p5.js?v=20261230"></script>
+  <script src="data/goethe-data.js?v=20261230"></script>
+  <script src="data/kalip-data.js?v=20261230"></script>
+  <script src="data/exam-a1.js?v=20261230"></script>
+  <script src="data/exam-a2.js?v=20261230"></script>
+  <script src="data/exam-extra.js?v=20261230"></script>
+  <script src="app.js?v=20261230"></script>
+  <script src="exam.js?v=20261230"></script>
+  <script src="goethe.js?v=20261230"></script>
 </body>
 </html>

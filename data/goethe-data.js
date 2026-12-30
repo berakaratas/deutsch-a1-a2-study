@@ -460,8 +460,8 @@ window.GOETHE_DATA = {
         "Ich freue mich auf dich!",
         "Viele Grüße,"
       ],
-      sampleDe: "Lieber Lukas,\n\nam Samstag feiere ich meinen Geburtstag und möchte dich herzlich einladen! Die Party beginnt um 19 Uhr bei mir zu Hause in der Hauptstraße 12. Kannst du bitte Musik oder etwas zu trinken mitbringen?\n\nIch freue mich auf dich!\nViele Grüße\nDeniz",
-      sampleTr: "Sevgili Lukas, Cumartesi günü doğum günümü kutluyorum ve seni içtenlikle davet etmek istiyorum! Parti saat 19'da Hauptstraße 12'deki evimde başlıyor. Lütfen müzik veya içecek bir şeyler getirebilir misin? Seni görmek için sabırsızlanıyorum! Selamlar, Deniz"
+      sampleDe: "Lieber Lukas,\n\nam Samstag feiere ich meinen Geburtstag und lade dich ein! Die Party beginnt um 19 Uhr bei mir zu Hause. Kannst du bitte Musik mitbringen?\n\nViele Grüße\nDeniz",
+      sampleTr: "Sevgili Lukas, cumartesi günü doğum günümü kutluyorum ve seni davet ediyorum! Parti saat 19'da bende başlıyor. Lütfen müzik getirebilir misin? Selamlar, Deniz"
     },
     {
       id: "w_a1_doctor",
@@ -487,8 +487,8 @@ window.GOETHE_DATA = {
         "Kann ich einen neuen Termin bekommen?",
         "Mit freundlichen Grüßen"
       ],
-      sampleDe: "Sehr geehrter Herr Dr. Weber,\n\nich habe am Dienstag um 10 Uhr einen Termin bei Ihnen. Leider kann ich nicht kommen, weil ich arbeiten muss. Es tut mir sehr leid!\nKönnen Sie mir bitte einen neuen Termin am Freitag geben?\n\nVielen Dank und mit freundlichen Grüßen\nMert Kaya",
-      sampleTr: "Sayın Dr. Weber, Salı günü saat 10'da sizde randevum var. Maalesef çalışmam gerektiği için gelemiyorum. Çok özür dilerim! Bana Cuma günü için yeni bir randevu verebilir misiniz? Çok teşekkürler ve saygılarımla, Mert Kaya"
+      sampleDe: "Sehr geehrter Herr Dr. Weber,\n\nleider kann ich am Dienstag um 10 Uhr nicht kommen. Es tut mir leid, ich muss arbeiten. Kann ich einen neuen Termin am Freitag haben?\n\nMit freundlichen Grüßen\nMert Kaya",
+      sampleTr: "Sayın Dr. Weber, maalesef salı günü saat 10'da gelemiyorum. Üzgünüm, çalışmam gerekiyor. Cuma günü yeni bir randevu alabilir miyim? Saygılarımla, Mert Kaya"
     },
     {
       id: "w_a1_postcard",
@@ -514,8 +514,8 @@ window.GOETHE_DATA = {
         "Ich komme am Sonntag zurück.",
         "Liebe Grüße,"
       ],
-      sampleDe: "Liebe Anna,\n\nviele Grüße aus Antalya! Ich bin hier eine Woche im Urlaub am Meer. Das Wetter ist fantastisch, die Sonne scheint jeden Tag und es ist 28 Grad warm. Morgens schwimme ich und abends esse ich gern Fisch im Restaurant.\n\nBis bald!\nLiebe Grüße\nSelin",
-      sampleTr: "Sevgili Anna, Antalya'dan çok selamlar! Burada deniz kenarında bir hafta tatildeyim. Hava harika, güneş her gün parlıyor ve 28 derece sıcak. Sabahları yüzüyorum ve akşamları restoranda balık yemeyi seviyorum. Yakında görüşürüz! Sevgiler, Selin"
+      sampleDe: "Liebe Anna,\n\nich bin im Urlaub in Antalya. Das Wetter ist fantastisch, die Sonne scheint und es ist sehr warm. Jeden Tag schwimme ich im Meer und esse Fisch.\n\nBis bald\nSelin",
+      sampleTr: "Sevgili Anna, Antalya'da tatildeyim. Hava harika, güneş parlıyor ve çok sıcak. Her gün denizde yüzüyorum ve balık yiyorum. Yakında görüşürüz, Selin"
     },
     {
       id: "w_a2_late",
@@ -523,11 +523,12 @@ window.GOETHE_DATA = {
       part: "Teil 1",
       register: "informal",
       title: "Zu spät kommen (SMS)",
-      minWords: 25,
-      targetWords: "30–40 kelime",
+      minWords: 20,
+      maxWords: 30,
+      targetWords: "20–30 kelime",
       promptDe: "Sie sind mit Ihrem Freund Jonas um 17 Uhr verabredet, aber Ihr Bus hat Verspätung. Schreiben Sie eine SMS:\n• Entschuldigen Sie sich.\n• Sagen Sie warum Sie spät kommen.\n• Nennen Sie die neue Uhrzeit und einen Vorschlag.",
       promptTr: "Arkadaşın Jonas ile saat 17'de sözleştiniz ama otobüs rötar yaptı. Bir SMS yaz: (1) Özür dile. (2) Neden geç kalacağını söyle. (3) Yeni saat ve bir öneri belirt.",
-      aiTask: "Goethe A2 Schreiben Teil 1: SMS an einen Freund wegen Verspätung (informell, 30–40 Wörter).",
+      aiTask: "Goethe A2 Schreiben Teil 1: SMS an einen Freund wegen Verspätung (informell, 20–30 Wörter).",
       points: [
         { label: "Özür dileme", regex: /entschuldig|tut mir leid|sorry|leider/i },
         { label: "Geç kalma sebebi (otobüs/trafik/tren)", regex: /bus|zug|bahn|stau|verkehr|verspät|arbeit|weil/i },
@@ -541,8 +542,8 @@ window.GOETHE_DATA = {
         "Kannst du schon im Café warten?",
         "Bis gleich!"
       ],
-      sampleDe: "Hallo Jonas,\n\nes tut mir total leid, aber ich komme heute etwas später! Mein Bus steht im Stau und hat leider 25 Minuten Verspätung. Ich bin ungefähr um 17:30 Uhr am Bahnhof. Kannst du schon ins Café gehen und dort auf mich warten? Ich lade dich auf einen Kaffee ein!\n\nBis gleich\nEmre",
-      sampleTr: "Selam Jonas, çok özür dilerim ama bugün biraz geç kalacağım! Otobüsüm trafikte kaldı ve maalesef 25 dakika gecikmesi var. Yaklaşık 17:30'da garda olurum. İstersen şimdiden kafeye geçip beni orada bekleyebilir misin? Sana kahve ısmarlarım! Birazdan görüşürüz, Emre"
+      sampleDe: "Hallo Jonas,\nes tut mir leid, ich komme später! Mein Bus hat Verspätung. Ich bin erst um 17:30 Uhr da. Kannst du im Café auf mich warten?\nBis gleich\nEmre",
+      sampleTr: "Merhaba Jonas, üzgünüm, geç geliyorum! Otobüsüm rötarlı. Ancak 17:30'da orada olurum. Beni lütfen kafede bekler misin? Birazdan görüşürüz, Emre"
     },
     {
       id: "w_a2_courseinfo",
@@ -550,11 +551,12 @@ window.GOETHE_DATA = {
       part: "Teil 2",
       register: "formal",
       title: "Informationen zum Deutschkurs",
-      minWords: 38,
-      targetWords: "45–60 kelime",
+      minWords: 30,
+      maxWords: 40,
+      targetWords: "30–40 kelime",
       promptDe: "Sie möchten einen A2-Deutschkurs besuchen und schreiben eine E-Mail an die Sprachschule:\n• Warum schreiben Sie? (Welches Niveau?)\n• Fragen Sie nach Terminen und Uhrzeiten.\n• Fragen Sie nach dem Preis und der Anmeldung.",
       promptTr: "Bir A2 Almanca kursuna katılmak istiyorsun ve dil okuluna resmi bir e-posta yazıyorsun: (1) Neden yazıyorsun ve hangi seviye? (2) Tarih ve saatleri sor. (3) Fiyatı ve kaydı sor.",
-      aiTask: "Goethe A2 Schreiben Teil 2: Formelle E-Mail an eine Sprachschule mit Fragen zu Niveau A2, Kurszeiten, Preis und Anmeldung (45–60 Wörter).",
+      aiTask: "Goethe A2 Schreiben Teil 2: Formelle E-Mail an eine Sprachschule mit Fragen zu Niveau A2, Kurszeiten, Preis und Anmeldung (30–40 Wörter).",
       points: [
         { label: "İlgi & seviye belirtme (A2)", regex: /deutschkurs|kurs|a2|interessier|möchte.*besuchen/i },
         { label: "Tarih / saat sorma", regex: /wann|beginn|termin|uhrzeit|abend|morgen|tag|woche/i },
@@ -568,8 +570,8 @@ window.GOETHE_DATA = {
         "Vielen Dank im Voraus für Ihre Antwort.",
         "Mit freundlichen Grüßen"
       ],
-      sampleDe: "Sehr geehrte Damen und Herren,\n\nich habe in Ihrer Anzeige gesehen, dass Sie Deutschkurse anbieten. Ich möchte gern ab nächstem Monat einen A2-Kurs besuchen.\n\nKönnten Sie mir bitte schreiben, wann der Kurs beginnt und zu welchen Uhrzeiten der Unterricht stattfindet? Außerdem möchte ich wissen, wie viel der Kurs kostet und ob ich mich online anmelden kann.\n\nVielen Dank im Voraus!\nMit freundlichen Grüßen\nZeynep Aydın",
-      sampleTr: "Sayın Yetkililer, ilanınızda Almanca kursları sunduğunuzu gördüm. Gelecek aydan itibaren bir A2 kursuna katılmak istiyorum. Lütfen kursun ne zaman başladığını ve derslerin hangi saatlerde olduğunu yazabilir misiniz? Ayrıca kursun fiyatını ve çevrimiçi kayıt olup olamayacağımı bilmek istiyorum. Şimdiden çok teşekkürler! Saygılarımla, Zeynep Aydın"
+      sampleDe: "Sehr geehrte Damen und Herren,\n\nich möchte einen Deutschkurs auf dem Niveau A2 besuchen. Wann beginnt der nächste Kurs und gibt es auch Abendkurse? Wie viel kostet der Kurs und wo kann ich mich anmelden?\n\nMit freundlichen Grüßen\nZeynep Aydın",
+      sampleTr: "Sayın yetkililer, A2 seviyesinde bir Almanca kursuna katılmak istiyorum. Bir sonraki kurs ne zaman başlıyor ve akşam kursları da var mı? Kurs ne kadar ve nereye kaydolabilirim? Saygılarımla, Zeynep Aydın"
     },
     {
       id: "w_a2_hotel",
@@ -577,11 +579,12 @@ window.GOETHE_DATA = {
       part: "Teil 2",
       register: "formal",
       title: "Zimmer im Hotel reservieren",
-      minWords: 38,
-      targetWords: "45–60 kelime",
+      minWords: 30,
+      maxWords: 40,
+      targetWords: "30–40 kelime",
       promptDe: "Sie möchten ein Wochenende in München verbringen und schreiben an das Hotel 'Sonne':\n• Reisedaten und Zimmerart (wie viele Personen?)\n• Fragen nach Frühstück und Parkplatz\n• Fragen nach dem Preis",
       promptTr: "Münih'te bir hafta sonu geçirmek istiyorsun ve 'Sonne' oteline yazıyorsun: (1) Tarih, oda türü ve kişi sayısı. (2) Kahvaltı ve otopark sor. (3) Fiyat sor.",
-      aiTask: "Goethe A2 Schreiben Teil 2: Formelle E-Mail zur Hotelreservierung mit Daten, Zimmerart, Frühstück/Parkplatz und Preis (45–60 Wörter).",
+      aiTask: "Goethe A2 Schreiben Teil 2: Formelle E-Mail zur Hotelreservierung mit Daten, Zimmerart, Frühstück/Parkplatz und Preis (30–40 Wörter).",
       points: [
         { label: "Tarih / oda / kişi sayısı", regex: /(zimmer|doppelzimmer|einzelzimmer).*(person|nacht|nächte|august|september|oktober|freitag|samstag|sonntag)|(person|nacht|nächte|wochenende).*(zimmer|reservier|buchen)/i },
         { label: "Kahvaltı veya otopark", regex: /frühstück|parkplatz|parken|halbpension|wlan/i },
@@ -594,8 +597,8 @@ window.GOETHE_DATA = {
         "Wie viel kostet eine Nacht?",
         "Mit freundlichen Grüßen"
       ],
-      sampleDe: "Sehr geehrte Damen und Herren,\n\nich möchte für zwei Nächte, vom 14. bis 16. Juli, ein ruhiges Doppelzimmer für zwei Personen in Ihrem Hotel reservieren. Haben Sie in dieser Zeit noch ein Zimmer frei?\n\nKönnten Sie mir bitte auch sagen, ob das Frühstück im Preis enthalten ist und ob es einen Parkplatz gibt? Wie viel kostet das Zimmer insgesamt?\n\nMit freundlichen Grüßen\nCan Demir",
-      sampleTr: "Sayın Yetkililer, otelinizde 14–16 Temmuz tarihleri arasında iki gece için iki kişilik sessiz bir çift kişilik oda ayırtmak istiyorum. Bu tarihlerde boş odanız var mı? Kahvaltının fiyata dahil olup olmadığını ve otopark bulunup bulunmadığını da söyleyebilir misiniz? Oda toplamda ne kadar tutuyor? Saygılarımla, Can Demir"
+      sampleDe: "Sehr geehrte Damen und Herren,\n\nich möchte vom 14. bis 16. Juli ein Doppelzimmer für zwei Personen reservieren. Ist das Frühstück inklusive und haben Sie einen Parkplatz? Wie viel kostet das Zimmer pro Nacht?\n\nMit freundlichen Grüßen\nCan Demir",
+      sampleTr: "Sayın yetkililer, 14-16 Temmuz arası iki kişilik bir çift kişilik oda ayırtmak istiyorum. Kahvaltı dahil mi ve otoparkınız var mı? Odanın geceliği ne kadar? Saygılarımla, Can Demir"
     },
     {
       id: "w_a2_neighbor",
@@ -603,8 +606,9 @@ window.GOETHE_DATA = {
       part: "Teil 1",
       register: "informal",
       title: "Nachbarin um Hilfe bitten",
-      minWords: 28,
-      targetWords: "35–45 kelime",
+      minWords: 20,
+      maxWords: 30,
+      targetWords: "20–30 kelime",
       promptDe: "Sie fahren eine Woche in den Urlaub. Schreiben Sie Ihrer Nachbarin Frau Berger eine kurze Nachricht:\n• Wohin und wie lange fahren Sie?\n• Bitten Sie um Hilfe (Blumen gießen / Briefkasten).\n• Bedanken Sie sich und bieten Sie etwas an.",
       promptTr: "Bir hafta tatile gidiyorsun. Komşun Frau Berger'e kısa bir not yaz: (1) Nereye ve ne kadar süre? (2) Yardım iste (çiçek sulama/posta kutusu). (3) Teşekkür et ve bir karşılık teklif et.",
       aiTask: "Goethe A2 Schreiben Teil 1: Freundliche Nachricht an die Nachbarin wegen Urlaub (Blumen/Post, Dank, Gegenangebot).",
@@ -620,8 +624,8 @@ window.GOETHE_DATA = {
         "Ich bringe Ihnen gern etwas Kleines mit!",
         "Vielen Dank im Voraus!"
       ],
-      sampleDe: "Liebe Frau Berger,\n\nnächste Woche fahre ich für eine Woche in den Urlaub ans Meer. Könnten Sie vielleicht zweimal meine Blumen gießen und die Post aus dem Briefkasten nehmen? Der Schlüssel liegt im Umschlag an Ihrer Tür.\n\nVielen Dank für Ihre liebe Hilfe! Ich bringe Ihnen gern etwas Schönes mit.\nHerzliche Grüße\nEce",
-      sampleTr: "Sevgili Frau Berger, gelecek hafta bir haftalığına deniz kenarına tatile gidiyorum. Acaba iki kez çiçeklerimi sulayıp posta kutusundaki mektupları alabilir misiniz? Anahtar kapınızdaki zarfta duruyor. Nazik yardımınız için çok teşekkürler! Size güzel bir şey getireceğim. İçten selamlar, Ece"
+      sampleDe: "Liebe Frau Berger,\nich fahre eine Woche ans Meer. Könnten Sie bitte meine Blumen gießen? Vielen Dank! Ich bringe Ihnen auch etwas Schönes mit.\nHerzliche Grüße\nEce",
+      sampleTr: "Sevgili Bayan Berger, bir haftalığına deniz kenarına gidiyorum. Çiçeklerimi sular mısınız lütfen? Çok teşekkürler! Size güzel bir şey de getireceğim. İçten selamlar, Ece"
     }
   ],
 
@@ -694,8 +698,9 @@ window.GOETHE_DATA = {
       items: [
         "Hören (Dinleme): ~30 dk • 4 bölüm • Günlük konuşmalar, radyo ve telefon mesajları",
         "Lesen (Okuma): ~30 dk • 4 bölüm • Gazete ilanları, e-postalar, bilgilendirme metinleri",
-        "Schreiben (Yazma): ~30 dk • Teil 1: SMS (~30-40 kelime) + Teil 2: Yarı resmi/resmi e-posta (~45-60 kelime)",
+        "Schreiben (Yazma): ~30 dk • Teil 1: SMS (20–30 kelime) + Teil 2: Yarı resmi/resmi e-posta (30–40 kelime)",
         "Sprechen (Konuşma): ~15 dk • Teil 1: Kişisel sorular + Teil 2: Bir konu hakkında konuşma + Teil 3: Ortak plan yapma",
+        "Geçme notu: Toplamda en az 60 / 100; yazılı bölümlerde en az 45 / 75 ve konuşmada en az 15 / 25.",
         "İpucu: Geçmiş zaman (Perfekt) ve 'weil / dass / deshalb' bağlaçları A2'de yüksek puan getirir!"
       ]
     }
