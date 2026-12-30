@@ -4,6 +4,7 @@
   const STORAGE_KEY = "deutsch_a1a2_studio_v1";
   const CUSTOM_KEY = "deutsch_a1a2_custom_words_v1";
   const SETTINGS_KEY = "deutsch_a1a2_settings_v1";
+  const SESSION_KEY = "deutsch_a1a2_session_v1";
   const LIST_PAGE_SIZE = 60;
 
   const $ = (id) => document.getElementById(id);
@@ -68,33 +69,93 @@
     return safe.replace(regex, (m) => `<mark>${m}</mark>`);
   }
 
-  function blankWordInSentence(sentence, rawWord) {
-    const p = parseGermanWord(rawWord);
-    const core = p.stem.replace(/-$/, "");
-    if (!sentence || !core) return { html: escapeHtml(sentence), matched: core };
-    const exact = new RegExp(`\\b(${escapeRegExp(core)})\\b`, "i");
-    if (exact.test(sentence)) {
-      const m = sentence.match(exact);
-      return {
-        html: escapeHtml(sentence).replace(exact, `<span class="cloze-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>`),
-        matched: m[0]
-      };
+  // Irregular forms that can't be derived from the infinitive or the Pl:/Perf: info
+  const IRREGULAR_FORMS = {
+    backen: "bäckt backst", brechen: "bricht brichst brich", "dürfen": "darf darfst", empfehlen: "empfiehlt empfiehlst",
+    essen: "isst iss", fahren: "fährt fährst", fallen: "fällt fällst", fangen: "fängt fängst",
+    fressen: "frisst friss", geben: "gibt gibst gib", gefallen: "gefällt gefällst", haben: "hast hat habe hatte hatten",
+    halten: "hält hältst", jeder: "jede jeden jedem jedes", helfen: "hilft hilfst hilf", "können": "kann kannst", laden: "lädt lädst",
+    lassen: "lässt", laufen: "läuft läufst", lesen: "liest lies", "mögen": "mag magst",
+    "müssen": "muss musst", nehmen: "nimmt nimmst nimm", raten: "rät rätst", schlafen: "schläft schläfst",
+    schlagen: "schlägt schlägst", sehen: "sieht siehst sieh", sein: "bin bist ist sind seid war waren",
+    sprechen: "spricht sprichst sprich", sterben: "stirbt", tragen: "trägt trägst", treffen: "trifft triffst triff",
+    treten: "tritt trittst", vergessen: "vergisst vergiss", waschen: "wäscht wäschst", werden: "wird wirst wurde",
+    werfen: "wirft wirfst wirf", wissen: "weiß weißt", wollen: "will willst"
+  };
+  const SEPARABLE_PREFIX = /^(zurück|statt|teil|fern|fest|nach|weg|weh|aus|auf|ein|mit|vor|los|her|hin|ab|an|zu|um)(.{3,})$/;
+
+  function findVerbToken(tokens, infinitive) {
+    const irregular = (IRREGULAR_FORMS[infinitive] || "").split(" ").filter(Boolean);
+    const stem = infinitive.replace(/(en|n)$/, "");
+    const endings = ["", "e", "st", "t", "en", "n", "et", "est", "te", "ten"];
+    return tokens.find((t) => t.low === infinitive)
+      || tokens.find((t) => irregular.includes(t.low))
+      || tokens.find((t) => t.low.startsWith(stem) && endings.includes(t.low.slice(stem.length)));
+  }
+
+  // Locate the part(s) of the example sentence that belong to the word.
+  // JS \b doesn't understand ä/ö/ü/ß, so whole tokens are compared instead.
+  function findWordParts(sentence, w) {
+    const core = parseGermanWord(w.word).stem.replace(/-$/, "").toLowerCase();
+    const tokens = [...sentence.matchAll(/[a-zäöüß]+/gi)].map((m) => ({
+      start: m.index, end: m.index + m[0].length, low: m[0].toLowerCase()
+    }));
+    const at = sentence.toLowerCase().indexOf(core);
+    if (/[^a-zäöüß]/.test(core) && at >= 0) return [{ start: at, end: at + core.length }];
+
+    const isVerb = w.pos === "v.";
+    // Forms listed with the word: plural of nouns, participle of verbs
+    const listed = String(w.extra || "").match(/^(?:Pl: die|Perf: (?:hat|ist))\s+([a-zäöüß]+)$/i);
+    const forms = [core, listed ? listed[1].toLowerCase() : "", ...(isVerb ? [] : (IRREGULAR_FORMS[core] || "").split(" "))].filter(Boolean);
+    const whole = tokens.find((t) => t.low === core) || tokens.find((t) => forms.includes(t.low));
+    if (whole) return [whole];
+
+    if (isVerb) {
+      // "abfahren" -> "fährt ... ab", "spazieren gehen" -> "gehen ... spazieren"
+      const split = core.match(/^(\S+)\s+(\S+)$/) || core.match(SEPARABLE_PREFIX);
+      if (split) {
+        const prefix = tokens.filter((t) => t.low === split[1]).pop();
+        const verb = prefix && findVerbToken(tokens.filter((t) => t !== prefix), split[2]);
+        if (verb) return [verb, prefix].sort((x, y) => x.start - y.start);
+      }
+      const verb = findVerbToken(tokens, core);
+      if (verb) return [verb];
     }
-    const stem = wordMatchStem(rawWord);
+
+    const stem = wordMatchStem(w.word).toLowerCase();
     if (stem.length >= 3) {
-      const inflect = new RegExp(`\\b(${escapeRegExp(stem)}[a-zäöüß]{0,4})\\b`, "i");
-      if (inflect.test(sentence)) {
-        const m = sentence.match(inflect);
-        return {
-          html: escapeHtml(sentence).replace(inflect, `<span class="cloze-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>`),
-          matched: m[0]
-        };
+      const inflected = tokens.find((t) => t.low.startsWith(stem) && t.low.length - stem.length <= 4);
+      if (inflected) return [inflected];
+    }
+
+    // Compounds: hide only the word itself ("Apfelsaft" -> "Apfel____")
+    if (!isVerb && core.length >= 3) {
+      for (const form of forms.slice().reverse()) {
+        const t = tokens.find((x) => x.low.includes(form));
+        if (t) {
+          const start = t.start + t.low.lastIndexOf(form);
+          return [{ start, end: start + form.length }];
+        }
       }
     }
-    return {
-      html: `${escapeHtml(sentence)} <span class="cloze-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>`,
-      matched: core
-    };
+    return [];
+  }
+
+  function blankWordInSentence(w) {
+    const blank = '<span class="cloze-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>';
+    const sentence = w.ex || "";
+    const parts = findWordParts(sentence, w);
+    if (!parts.length) {
+      return { html: `${escapeHtml(sentence)} ${blank}`, matched: parseGermanWord(w.word).stem.replace(/-$/, "") };
+    }
+    let html = "";
+    let pos = 0;
+    parts.forEach((p) => {
+      html += escapeHtml(sentence.slice(pos, p.start)) + blank;
+      pos = p.end;
+    });
+    html += escapeHtml(sentence.slice(pos));
+    return { html, matched: parts.map((p) => sentence.slice(p.start, p.end)).join(" … ") };
   }
 
   function sentenceContainsWord(sentence, rawWord) {
@@ -135,8 +196,16 @@
 
   // Initial data
   const rawGerman = Array.isArray(window.GERMAN_WORDS) ? window.GERMAN_WORDS : [];
-  const baseWords = rawGerman.map((item, idx) => ({
-    id: `de_${idx}_${item[0]}`,
+  // IDs depend only on the word itself, so the lists can be reordered or extended freely
+  const usedIds = new Set();
+  function baseWordId(word) {
+    let id = `de_${word}`;
+    for (let n = 2; usedIds.has(id); n++) id = `de_${word}#${n}`;
+    usedIds.add(id);
+    return id;
+  }
+  const baseWords = rawGerman.map((item) => ({
+    id: baseWordId(item[0]),
     word: item[0],
     pos: item[1],
     level: item[2],
@@ -168,7 +237,24 @@
     progress[k] = progress[k] || {};
   });
 
+  // Move progress saved under the old position-based IDs ("de_12_der Abend") to the new ones
+  function migrateWordIds() {
+    let changed = false;
+    ["learned", "review", "favorite", "sentences", "seen"].forEach((k) => {
+      Object.keys(progress[k]).forEach((oldId) => {
+        const m = oldId.match(/^de_\d+_(.+)$/);
+        if (!m) return;
+        const newId = `de_${m[1]}`;
+        if (!(newId in progress[k])) progress[k][newId] = progress[k][oldId];
+        delete progress[k][oldId];
+        changed = true;
+      });
+    });
+    return changed;
+  }
+
   const saveProgress = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  if (migrateWordIds()) saveProgress();
   const saveCustomWords = () => localStorage.setItem(CUSTOM_KEY, JSON.stringify(customWords));
   const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   const allWords = () => customWords.concat(baseWords);
@@ -336,7 +422,8 @@
     let items = filterWords(group, level, "");
 
     if (sort === "shuffle") {
-      if (!shuffledIds || shuffledIds.length !== items.length) {
+      const known = new Set(shuffledIds || []);
+      if (!items.every((w) => known.has(w.id))) {
         shuffledIds = shuffleArray(items.map((w) => w.id));
       }
       const order = new Map(shuffledIds.map((id, i) => [id, i]));
@@ -478,23 +565,34 @@
     }
   }
 
+  // Index of the closest noun in the given direction (wraps around), or -1
+  function findNounIndex(from, dir) {
+    for (let step = 0; step < deck.length; step++) {
+      const idx = (((from + dir * step) % deck.length) + deck.length) % deck.length;
+      if (isNoun(deck[idx])) return idx;
+    }
+    return -1;
+  }
+
+  function stepDeck(dir) {
+    deckIndex = (deckIndex + dir + deck.length) % deck.length;
+    if (mode === "fill" && fillType === "artikel") {
+      const idx = findNounIndex(deckIndex, dir);
+      if (idx >= 0) deckIndex = idx;
+    }
+  }
+
   function goNext() {
     if (!deck.length) return;
     stopListening();
-    if (mode === "fill" && fillType === "artikel") {
-      for (let step = 1; step <= deck.length; step++) {
-        const nextIdx = (deckIndex + step) % deck.length;
-        if (isNoun(deck[nextIdx])) { deckIndex = nextIdx; renderCurrent(); return; }
-      }
-    }
-    deckIndex = (deckIndex + 1) % deck.length;
+    stepDeck(1);
     renderCurrent();
   }
 
   function goPrev() {
     if (!deck.length) return;
     stopListening();
-    deckIndex = (deckIndex - 1 + deck.length) % deck.length;
+    stepDeck(-1);
     renderCurrent();
   }
 
@@ -518,13 +616,87 @@
     } else if (newMode === "goethe") {
       $("emptyState").classList.add("hidden");
       if (window.GoetheApp) window.GoetheApp.open();
+      saveSession();
     } else {
       renderCurrent();
     }
   }
 
+  // ---------- Resume where the user left off ----------
+  let sessionReady = false; // don't overwrite the saved session before it is restored
+
+  function saveSession() {
+    if (!sessionReady) return;
+    const w = currentWord();
+    const session = {
+      mode, fillType, speakType, listFilter, listShown, shuffledIds,
+      group: $("filterSelect").value,
+      level: $("levelSelect").value,
+      sort: $("sortSelect").value,
+      difficulty: $("fillDifficulty").value,
+      listLevel: $("listLevelSelect").value,
+      listSearch: $("listSearchInput").value,
+      // Current word first; the following ones are fallbacks if it has left the filter meanwhile
+      wordIds: deck.slice(deckIndex, deckIndex + 20).map((x) => x.id),
+      deckIndex,
+      sentDraft: mode === "sentence" && w ? { id: w.id, text: $("sentInput").value } : null,
+      scrollY: Math.round(window.scrollY)
+    };
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch {}
+  }
+
+  function restoreSession() {
+    const s = loadJson(SESSION_KEY, null);
+    if (!s || typeof s !== "object") {
+      rebuildDeck();
+      sessionReady = true;
+      return;
+    }
+    const setSelect = (id, value) => {
+      const el = $(id);
+      if ([...el.options].some((o) => o.value === value)) el.value = value;
+    };
+    const setActive = (attr, value) => {
+      const btns = [...document.querySelectorAll(`[${attr}]`)];
+      if (!btns.some((b) => b.getAttribute(attr) === value)) return false;
+      btns.forEach((b) => b.classList.toggle("active", b.getAttribute(attr) === value));
+      return true;
+    };
+    setSelect("filterSelect", s.group);
+    setSelect("levelSelect", s.level);
+    setSelect("sortSelect", s.sort);
+    setSelect("fillDifficulty", s.difficulty);
+    setSelect("listLevelSelect", s.listLevel);
+    $("listSearchInput").value = s.listSearch || "";
+    if (setActive("data-fill-type", s.fillType)) fillType = s.fillType;
+    if (setActive("data-speak-type", s.speakType)) speakType = s.speakType;
+    // Quick filters such as "unseen" have no pill in the list view
+    if ([...$("filterSelect").options].some((o) => o.value === s.listFilter)) {
+      listFilter = s.listFilter;
+      setActive("data-list-filter", s.listFilter);
+    }
+    listShown = Math.max(LIST_PAGE_SIZE, Number(s.listShown) || 0);
+    shuffledIds = Array.isArray(s.shuffledIds) ? s.shuffledIds : null;
+    if (document.querySelector(`.mode-tab[data-mode="${s.mode}"]`)) mode = s.mode;
+
+    const inFilter = new Set(filterWords($("filterSelect").value, $("levelSelect").value, "").map((w) => w.id));
+    const wordId = (Array.isArray(s.wordIds) ? s.wordIds : []).find((id) => inFilter.has(id));
+    deckIndex = Math.max(0, Number(s.deckIndex) || 0);
+    rebuildDeck(wordId);
+    switchMode(mode);
+
+    const w = currentWord();
+    if (mode === "sentence" && w && s.sentDraft && s.sentDraft.id === w.id) $("sentInput").value = s.sentDraft.text;
+    sessionReady = true;
+    if (s.scrollY) requestAnimationFrame(() => window.scrollTo(0, s.scrollY));
+  }
+
+  window.addEventListener("pagehide", saveSession);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveSession(); });
+
   function renderCurrent() {
     updateStats();
+    saveSession();
     if (mode === "list") { renderList(); return; }
     if (mode === "goethe") { if (window.GoetheApp) window.GoetheApp.open(); return; }
     const w = currentWord();
@@ -599,7 +771,7 @@
     if (fillType === "letters") {
       buildLetterSlots(w);
     } else if (fillType === "cloze") {
-      const cloze = blankWordInSentence(w.ex, w.word);
+      const cloze = blankWordInSentence(w);
       fillClozeTarget = cloze.matched;
       $("clozeSentence").innerHTML = cloze.html;
       const inp = $("clozeInput");
@@ -610,7 +782,7 @@
     } else {
       // Artikel quiz: advance to a noun if current isn't a noun
       if (!isNoun(w)) {
-        const nextNounIdx = deck.findIndex((item) => isNoun(item));
+        const nextNounIdx = findNounIndex(deckIndex, 1);
         if (nextNounIdx === -1) {
           $("artikelNounDisplay").textContent = "—";
           $("artikelChoices").classList.add("hidden");
@@ -797,7 +969,7 @@
         $("fillShowAnswerBtn").classList.add("hidden");
         $("fillNextBtn").classList.remove("hidden");
       } else {
-        showFillFeedback("err", `Tam uymadı. İpucu: "${escapeHtml(parseGermanWord(w.word).stem[0])}..." ile başlıyor.`);
+        showFillFeedback("err", `Tam uymadı. İpucu: "${escapeHtml(fillClozeTarget[0])}..." ile başlıyor.`);
       }
     }
   }
@@ -1116,6 +1288,7 @@
     const level = $("listLevelSelect").value;
     const items = filterWords(listFilter, level, q);
     const total = items.length;
+    saveSession();
     $("listSummary").textContent = `${total.toLocaleString("tr-TR")} kelime gösteriliyor` + (total > listShown ? ` (ilk ${listShown} tanesi)` : "");
 
     const container = $("wordListContainer");
@@ -1424,6 +1597,7 @@
   window.DeApp = {
     speakText,
     showToast,
+    getMode: () => mode,
     getVoiceLang: () => {
       const chosen = cachedVoices.find((v) => v.voiceURI === settings.voiceURI);
       return chosen ? chosen.lang : "de-DE";
@@ -1433,5 +1607,5 @@
   // Boot
   applyTheme();
   updateStats();
-  rebuildDeck();
+  restoreSession();
 })();

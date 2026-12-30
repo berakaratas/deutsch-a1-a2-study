@@ -2,6 +2,7 @@
   "use strict";
 
   const G_KEY = "deutsch_a1a2_goethe_progress_v1";
+  const G_SESSION_KEY = "deutsch_a1a2_goethe_session_v1";
   const AI_KEY_STORAGE = "deutsch_a1a2_gemini_key_v1";
   const data = window.GOETHE_DATA;
   if (!data) return;
@@ -51,6 +52,49 @@
   let writeKind = "email";    // email | form
   let activeWriteId = data.writing[0].id;
   let activeFormId = data.forms[0].id;
+
+  let formDrafts = {};        // formId -> { fieldId: value }
+
+  // ---------- Resume where the user left off ----------
+  function saveGSession() {
+    const s = {
+      activeSub, activeLevel, activeScenarioId, chatHistory, turnIndex, scenarioScore, scenarioDone, aiFreeMode,
+      writeKind, activeWriteId, activeFormId, formDrafts, chatDraft: $("gChatInput").value
+    };
+    try { localStorage.setItem(G_SESSION_KEY, JSON.stringify(s)); } catch {}
+  }
+
+  function restoreGSession() {
+    const s = loadJson(G_SESSION_KEY, null);
+    if (!s || typeof s !== "object") return;
+    const has = (list, id) => list.some((x) => x.id === id);
+    if (["sprechen", "schreiben", "redemittel"].includes(s.activeSub)) activeSub = s.activeSub;
+    if (["all", "A1", "A2"].includes(s.activeLevel)) activeLevel = s.activeLevel;
+    if (["email", "form"].includes(s.writeKind)) writeKind = s.writeKind;
+    if (has(data.writing, s.activeWriteId)) activeWriteId = s.activeWriteId;
+    if (has(data.forms, s.activeFormId)) activeFormId = s.activeFormId;
+    formDrafts = s.formDrafts || {};
+    $("gChatInput").value = s.chatDraft || "";
+
+    const sc = data.speaking.find((x) => x.id === s.activeScenarioId);
+    if (!sc) return;
+    activeScenarioId = sc.id;
+    if (!Array.isArray(s.chatHistory) || !(s.scenarioDone || s.turnIndex < sc.turns.length)) return;
+    chatHistory = s.chatHistory;
+    turnIndex = s.turnIndex;
+    scenarioScore = s.scenarioScore || 0;
+    scenarioDone = !!s.scenarioDone;
+    aiFreeMode = !!s.aiFreeMode && !!getApiKey();
+    // Page was closed while the AI was still answering: hand the text back to resend
+    const last = chatHistory[chatHistory.length - 1];
+    if (last && last.role === "user") {
+      chatHistory.pop();
+      if (!$("gChatInput").value) $("gChatInput").value = last.text;
+    }
+  }
+
+  window.addEventListener("pagehide", saveGSession);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveGSession(); });
 
   let gRec = null;
   let gListening = false;
@@ -135,6 +179,7 @@
     } else {
       renderRedemittel();
     }
+    saveGSession();
   }
 
   // ---------- 1. SPRECHEN ----------
@@ -231,6 +276,7 @@
       });
     });
     box.scrollTop = box.scrollHeight;
+    saveGSession();
 
     // Redemittel chips for current turn
     const rmWrap = $("gChatRedemittel");
@@ -712,6 +758,11 @@ Format (plain readable text):
           <input type="text" data-field="${esc(fld.id)}" placeholder="..." />
         </label>`;
     }).join("");
+
+    const draft = formDrafts[f.id] || {};
+    $("gFormFields").querySelectorAll("[data-field]").forEach((el) => {
+      if (draft[el.dataset.field]) el.value = draft[el.dataset.field];
+    });
   }
 
   function checkForm() {
@@ -853,6 +904,10 @@ Format (plain readable text):
     $("gWriteEvalBox").classList.add("hidden");
   });
 
+  $("gFormFields").addEventListener("input", (e) => {
+    const field = e.target.dataset.field;
+    if (field) (formDrafts[activeFormId] = formDrafts[activeFormId] || {})[field] = e.target.value;
+  });
   $("gFormCheckBtn").addEventListener("click", checkForm);
   $("gFormSampleBtn").addEventListener("click", fillFormSample);
 
@@ -874,4 +929,8 @@ Format (plain readable text):
     open: () => renderGoethe(),
     stopVoice
   };
+
+  // app.js restores its mode before this file loads, so open the exam view here if needed
+  restoreGSession();
+  if (window.DeApp && window.DeApp.getMode() === "goethe") renderGoethe();
 })();

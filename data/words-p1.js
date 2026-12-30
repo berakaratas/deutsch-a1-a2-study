@@ -142,7 +142,7 @@ window.GERMAN_WORDS = (window.GERMAN_WORDS || []).concat([
   ["besuchen", "v.", "A1", "ziyaret etmek, katılmak (kurs)", "Ich besuche seit Januar einen Deutschkurs.", "Perf: hat besucht"],
   ["das Bett", "n.", "A1", "yatak", "Ich gehe heute früh ins Bett.", "Pl: die Betten"],
   ["bevor", "conj.", "A2", "-meden önce", "Wasch dir die Hände, bevor du isst.", ""],
-  ["bezahlen", "v.", "A1", "ödemek", "Zahlen Sie bitte an der Kasse.", "Perf: hat bezahlt"],
+  ["bezahlen", "v.", "A1", "ödemek", "Bezahlen Sie bitte an der Kasse.", "Perf: hat bezahlt"],
   ["die Bibliothek", "n.", "A2", "kütüphane", "Ich lerne oft ruhig in der Bibliothek.", "Pl: die Bibliotheken"],
   ["das Bier", "n.", "A1", "bira", "Ein alkoholfreies Bier, bitte.", "Pl: die Biere"],
   ["das Bild", "n.", "A1", "resim, fotoğraf", "Das Bild gefällt mir sehr gut.", "Pl: die Bilder"],
